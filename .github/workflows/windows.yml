@@ -1,0 +1,45 @@
+name: Windows
+
+on:
+  push:
+    branches: [windows-test]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: cmd
+        working-directory: Hook Hunter
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The space checks that both scripts support such paths.
+          path: Hook Hunter
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Run install.bat
+        run: call install.bat < nul
+      - name: Run install.bat again on the existing environment
+        run: call install.bat < nul
+      - name: Run builder.bat
+        run: call builder.bat < nul
+      - name: Run the tests
+        run: .venv\Scripts\python.exe -m pytest -v
+      - name: Drive HookHunter.exe
+        run: |
+          .venv\Scripts\python.exe -m pip install --quiet pywinauto pillow
+          .venv\Scripts\python.exe .github\check_executable.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: HookHunter-windows
+          path: |
+            Hook Hunter/dist/HookHunter.exe
+            Hook Hunter/screenshot-windows.png
